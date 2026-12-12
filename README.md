@@ -4,7 +4,8 @@
 
 个人日常视频工具网站，纯静态页面（HTML + CSS + JavaScript），无需安装或构建，所有处理都在浏览器本地完成，不上传文件。
 
-> 图片处理工具在 [mytoolsallaround](https://github.com/firemoon411/mytoolsallaround)（https://firemoon411.github.io/mytoolsallaround/）；PDF 转 Word、文字翻译、图片文字识别在 [mytoolsallaround2](https://github.com/firemoon411/mytoolsallaround2)（https://firemoon411.github.io/mytoolsallaround2/）。
+> 图片处理工具在 [mytoolsallaround](https://github.com/firemoon411/mytoolsallaround)（https://firemoon411.github.io/mytoolsallaround/）；
+> PDF 转 Word、文字翻译、图片文字识别在 [mytoolsallaround2](https://github.com/firemoon411/mytoolsallaround2)（https://firemoon411.github.io/mytoolsallaround2/）。
 
 - 本地使用：直接用浏览器打开 `index.html`（部分功能需要通过网址访问，建议用在线版）。
 - 在线访问：在仓库 Settings → Pages 中开启 GitHub Pages（分支选 `main`，目录选 `/ (root)`）。
