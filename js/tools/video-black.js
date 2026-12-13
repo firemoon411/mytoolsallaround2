@@ -1,6 +1,7 @@
 /**
  * 视频处理 → 黑屏音频视频
- * 上传视频，生成一个新视频：只保留原来的声音，画面全部换成纯黑（默认 600×600）。
+ * 上传视频，生成一个新视频：只保留原来的声音，画面全部换成纯黑（默认 600×600），
+ * 也可以上传一张图片代替黑屏（不是 1:1 的图片自动居中截成 1:1，准确说是截成输出画面的比例）。
  * 声音能直接复制就直接复制（音质无损、速度快），不能复制时才重新编码。
  * 用 Mediabunny（vendor/mediabunny，浏览器自带的 WebCodecs）在本地处理，视频不会上传。
  */
@@ -48,7 +49,7 @@
           <input type="file" accept="video/*,audio/*,.mkv,.mov" id="vbFile" hidden>
           <div class="crop-drop-icon">⬛</div>
           <div><strong>点击选择视频</strong>，或把视频拖到这里</div>
-          <div class="crop-hint">只保留声音，画面换成纯黑 · 支持 MP4、MOV、WebM、MKV 等 · 视频只在你的浏览器里处理，不会上传</div>
+          <div class="crop-hint">只保留声音，画面换成纯黑（也可以换成图片） · 支持 MP4、MOV、WebM、MKV 等 · 视频只在你的浏览器里处理，不会上传</div>
         </label>
         <div class="vc-unsupported" id="vbUnsupported" hidden>
           当前浏览器不支持本地视频处理。请使用新版 <strong>Chrome</strong> 或 <strong>Edge</strong> 浏览器打开本页。
@@ -69,6 +70,16 @@
                     <input type="number" id="vbH" min="16" max="3840" step="2" value="600"> 像素
                   </span>
                 </label>
+                <div class="vbk-bg">
+                  <span>画面内容</span>
+                  <canvas id="vbThumb" class="vbk-thumb" width="96" height="96"></canvas>
+                  <span class="vbk-bg-btns">
+                    <button type="button" class="crop-btn" id="vbPickImg">上传图片代替黑屏</button>
+                    <button type="button" class="crop-btn" id="vbClearImg" hidden>改回纯黑</button>
+                    <input type="file" accept="image/*" id="vbImgFile" hidden>
+                  </span>
+                  <span class="crop-hint" id="vbImgInfo">目前是纯黑画面。图片不是 1:1 时会自动居中截取成 1:1。</span>
+                </div>
                 <label>帧率
                   <select id="vbFps">
                     <option value="25">25 帧/秒（通用，推荐）</option>
@@ -123,6 +134,60 @@
 
     let file = null, fileName = 'video';
     let running = null, result = null;
+    let bgImg = null, bgName = '';   // 代替黑屏的图片（ImageBitmap）
+
+    // 把图片居中截取成 w:h 的比例，铺满画布；没有图片就是纯黑
+    function paintBg(ctx, w, h) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+      if (!bgImg) return;
+      const iw = bgImg.width, ih = bgImg.height;
+      const r = w / h;
+      let sw = iw, sh = iw / r;
+      if (sh > ih) { sh = ih; sw = ih * r; }
+      const sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, w, h);
+    }
+    function drawThumb() {
+      const c = $('vbThumb');
+      const w = +$('vbW').value || 600, h = +$('vbH').value || 600;
+      const k = 96 / Math.max(w, h);
+      c.width = Math.max(8, Math.round(w * k)); c.height = Math.max(8, Math.round(h * k));
+      paintBg(c.getContext('2d'), c.width, c.height);
+    }
+    async function loadImage(f) {
+      if (!f || running) return;
+      if (!f.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name || '')) { alert('请选择图片文件'); return; }
+      try {
+        const bmp = await createImageBitmap(f);
+        if (bgImg) bgImg.close();
+        bgImg = bmp; bgName = f.name || '图片';
+        $('vbClearImg').hidden = false;
+        $('vbPickImg').textContent = '换一张图片';
+        const sq = bmp.width === bmp.height;
+        $('vbImgInfo').textContent = `${bgName}（${bmp.width} × ${bmp.height}）` +
+          (sq ? '' : ' · 不是 1:1，已自动居中截取，左边小图就是实际效果');
+        drawThumb();
+        clearResult();
+      } catch (e) {
+        alert('读不出这张图片，请换一张试试');
+      }
+    }
+    $('vbPickImg').addEventListener('click', () => { if (running) return; $('vbImgFile').value = ''; $('vbImgFile').click(); });
+    $('vbImgFile').addEventListener('change', () => loadImage($('vbImgFile').files[0]));
+    $('vbClearImg').addEventListener('click', () => {
+      if (running) return;
+      if (bgImg) bgImg.close();
+      bgImg = null; bgName = '';
+      $('vbClearImg').hidden = true;
+      $('vbPickImg').textContent = '上传图片代替黑屏';
+      $('vbImgInfo').textContent = '目前是纯黑画面。图片不是 1:1 时会自动居中截取成 1:1。';
+      drawThumb();
+      clearResult();
+    });
+    ['vbW', 'vbH'].forEach(id => $(id).addEventListener('input', drawThumb));
+    drawThumb();
 
     function setProgress(p) {
       p = Math.min(1, Math.max(0, p));
@@ -193,7 +258,10 @@
     ['dragleave', 'drop'].forEach(ev => container.addEventListener(ev, e => {
       e.preventDefault(); drop.classList.remove('over');
     }));
-    container.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+    container.addEventListener('drop', e => {
+      const f = e.dataTransfer.files[0];
+      if (f && f.type.startsWith('image/') && !work.hidden) loadImage(f); else loadFile(f);
+    });
     $('vbChange').addEventListener('click', () => { if (running) return; fileInput.value = ''; fileInput.click(); });
 
     function outSize() {
@@ -232,15 +300,15 @@
         const format = ext === 'webm' ? new MB.WebMOutputFormat() : new MB.Mp4OutputFormat({ fastStart: 'in-memory' });
         output = new MB.Output({ format, target: new MB.BufferTarget() });
 
-        // 画面：纯黑
+        // 画面：纯黑或上传的图片
         const vCodec = await MB.getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), { width: size.w, height: size.h });
         if (!vCodec) throw new Error('浏览器没有可用的视频编码器，可以试试换一种保存格式');
         const canvas = document.createElement('canvas');
         canvas.width = size.w; canvas.height = size.h;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, size.w, size.h);
-        const videoSource = new MB.CanvasSource(canvas, { codec: vCodec, bitrate: 200e3, keyFrameInterval: 2 });
+        paintBg(canvas.getContext('2d'), size.w, size.h);
+        drawThumb();
+        // 静止画面，码率不用高；用图片时给高一点保证清晰
+        const videoSource = new MB.CanvasSource(canvas, { codec: vCodec, bitrate: bgImg ? 1.5e6 : 200e3, keyFrameInterval: 2 });
         output.addVideoTrack(videoSource, { frameRate: fps });
 
         // 声音：能直接复制就复制，否则重新编码
@@ -322,7 +390,7 @@
         await output.finalize();
 
         const blob = new Blob([output.target.buffer], { type: format.mimeType });
-        result = { blob, url: URL.createObjectURL(blob), ext };
+        result = { blob, url: URL.createObjectURL(blob), ext, withImg: !!bgImg };
         player.src = result.url;
         player.hidden = false;
         $('vbResultHint').hidden = true;
@@ -354,7 +422,7 @@
     runBtn.addEventListener('click', run);
     cancelBtn.addEventListener('click', () => { if (running) running.cancel(); });
     dlBtn.addEventListener('click', () => {
-      if (result) saveBlob(result.blob, `${fileName}_黑屏.${result.ext}`);
+      if (result) saveBlob(result.blob, `${fileName}_${result.withImg ? '图片' : '黑屏'}.${result.ext}`);
     });
 
     // 离开页面时停止处理、释放内存
@@ -363,6 +431,7 @@
         obs.disconnect();
         if (running) running.cancel();
         clearResult();
+        if (bgImg) { bgImg.close(); bgImg = null; }
       }
     });
     obs.observe(document.getElementById('content') || document.body, { childList: true });
@@ -373,7 +442,7 @@
     mod.tools.push({
       id: 'video-black',
       name: '黑屏音频视频',
-      desc: '只保留视频的声音，画面换成纯黑（默认 600×600），生成新视频',
+      desc: '只保留视频的声音，画面换成纯黑或你上传的图片（默认 600×600，图片自动截成 1:1），生成新视频',
       render
     });
   }

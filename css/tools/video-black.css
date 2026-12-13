@@ -12,3 +12,8 @@
   background: #f3f4f6; border-radius: 8px; margin-top: 8px;
 }
 .vbk-result video { display: block; max-width: 100%; max-height: 60vh; background: #000; }
+.vbk-bg { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.vbk-thumb { border: 1px solid var(--border); border-radius: 6px; background: #000; max-width: 96px; max-height: 96px; }
+.vbk-bg-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.vbk-bg-btns .crop-btn { padding: 4px 10px; font-size: 13px; }
+.vbk-bg .crop-hint { flex-basis: 100%; margin: 0; }
