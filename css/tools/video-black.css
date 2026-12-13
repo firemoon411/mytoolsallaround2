@@ -1,0 +1,14 @@
+/* ---------- 视频处理 → 黑屏音频视频（复用 crop-* / vc-* 样式） ---------- */
+.vbk-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .vbk-grid { grid-template-columns: 1fr; } }
+.vbk-name { font-size: 14px; word-break: break-all; margin-top: 8px; }
+.vbk-size { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
+.vbk-size input {
+  width: 72px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; font: inherit;
+}
+.vc-options .vbk-size + * { margin-left: 0; }
+.vbk-result {
+  min-height: 160px; display: flex; align-items: center; justify-content: center;
+  background: #f3f4f6; border-radius: 8px; margin-top: 8px;
+}
+.vbk-result video { display: block; max-width: 100%; max-height: 60vh; background: #000; }
