@@ -1,0 +1,31 @@
+/* ---------- 视频处理 → 视频配音频（复用 crop-* / vc-* 样式） ---------- */
+.vau-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .vau-grid { grid-template-columns: 1fr; } }
+.vau-slots { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.vau-slot {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer;
+  border: 2px dashed var(--border); border-radius: 10px; background: #fafafa; transition: border-color .15s, background .15s;
+}
+.vau-slot:hover { border-color: var(--primary); background: #f5f8ff; }
+.vau-slot.filled { border-style: solid; background: #fff; }
+.vau-slot-icon { font-size: 26px; line-height: 1; }
+.vau-slot-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.vau-slot-name { word-break: break-all; }
+.vau-slot:not(.filled) .vau-slot-name { color: var(--muted); font-size: 13px; }
+.vau-slot-meta { font-size: 12px; color: var(--muted); }
+.vau-compare { font-size: 13px; margin-top: 10px; padding: 0; color: #166534; }
+.vau-compare:not(:empty) { padding: 8px 10px; background: #f0fdf4; border-radius: 6px; }
+.vau-compare.warn { color: #92400e; }
+.vau-compare.warn:not(:empty) { background: #fffbeb; }
+.vau-vols { display: flex; flex-direction: column; gap: 6px; padding-left: 12px; }
+.vau-vols label { display: flex; align-items: center; gap: 8px; }
+.vau-vols input[type=range] { width: 180px; }
+.vau-num { width: 72px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.vau-inline { margin: 0; display: inline; }
+.vau-check { display: flex; align-items: center; gap: 6px; }
+.vau-busy .vau-slot, .vau-busy .vc-options { pointer-events: none; opacity: .6; }
+.vau-result {
+  min-height: 160px; display: flex; align-items: center; justify-content: center;
+  background: #f3f4f6; border-radius: 8px; margin-top: 8px;
+}
+.vau-result video { display: block; max-width: 100%; max-height: 60vh; background: #000; }
